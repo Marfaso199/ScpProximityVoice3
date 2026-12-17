@@ -1,0 +1,33 @@
+name: Compilar plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Descargar referencias de SCP:SL
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "References.zip"
+          $dir = Join-Path $env:RUNNER_TEMP "References"
+          Invoke-WebRequest "https://exmod-team.github.io/SL-References/Dev.zip" -OutFile $zip
+          Expand-Archive $zip -DestinationPath $dir
+          "EXILED_REFERENCES=$dir" >> $env:GITHUB_ENV
+
+      - name: Compilar
+        run: dotnet build ScpProximityVoice.csproj -c Release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScpProximityVoice
+          path: bin/Release/ScpProximityVoice.dll
+          if-no-files-found: error
